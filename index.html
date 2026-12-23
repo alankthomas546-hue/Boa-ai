@@ -3,121 +3,229 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#10111b">
 <title>BOA AI</title>
+
 <style>
 * { box-sizing:border-box; }
+
 body {
-  margin:0;
-  background:#10111b;
-  color:white;
-  font-family:Arial,sans-serif;
-  text-align:center;
+ margin:0;
+ background:#10111b;
+ color:white;
+ font-family:Arial,sans-serif;
 }
+
 header {
-  padding:25px;
-  font-size:27px;
-  color:#a78bfa;
-  font-weight:bold;
+ text-align:center;
+ padding:24px;
+ color:#b49aff;
+ font-size:30px;
+ font-weight:bold;
 }
-main { padding:25px; }
+
+main {
+ max-width:600px;
+ margin:auto;
+ padding:15px;
+}
+
 #chat {
-  height:55vh;
-  overflow:auto;
-  background:#1c1d2b;
-  border-radius:18px;
-  padding:15px;
-  text-align:left;
+ height:55vh;
+ overflow-y:auto;
+ background:#1c1d2b;
+ border-radius:18px;
+ padding:15px;
 }
+
 .message {
-  padding:12px;
-  margin:10px 0;
-  border-radius:12px;
-  background:#303147;
+ padding:13px;
+ margin:10px 0;
+ background:#303147;
+ border-radius:12px;
+ white-space:pre-wrap;
+ overflow-wrap:anywhere;
 }
+
+.user { background:#493b70; }
+
 input,select {
-  padding:15px;
-  border-radius:12px;
-  border:0;
-  margin-top:12px;
-  width:100%;
-  background:#252638;
-  color:white;
+ width:100%;
+ padding:15px;
+ margin-top:12px;
+ border:0;
+ border-radius:12px;
+ background:#252638;
+ color:white;
+ font-size:16px;
 }
+
 button {
-  padding:14px 20px;
-  margin:8px 3px;
-  border:0;
-  border-radius:12px;
-  background:#8060df;
-  color:white;
-  font-size:16px;
+ padding:14px;
+ margin-top:10px;
+ border:0;
+ border-radius:12px;
+ background:#8060df;
+ color:white;
+ font-size:15px;
+}
+
+.actions {
+ display:flex;
+ gap:8px;
+}
+
+.actions button { flex:1; }
+
+#status {
+ color:#b49aff;
+ text-align:center;
+ padding:10px;
 }
 </style>
 </head>
+
 <body>
+
 <header>🐍 BOA AI</header>
+
 <main>
-<p>Your personal AI assistant</p>
+<p style="text-align:center">
+Your personal AI assistant
+</p>
+
 <div id="chat">
-<div class="message">Hello! I'm BOA. How can I help you?</div>
+<div class="message">
+Hello! I'm BOA. How can I help you?
 </div>
+</div>
+
+<div id="status">Ready</div>
 
 <select id="language">
 <option value="en-US">English</option>
-<option value="kn-IN">Kannada</option>
-<option value="ml-IN">Malayalam</option>
+<option value="kn-IN">ಕನ್ನಡ</option>
+<option value="ml-IN">മലയാളം</option>
 </select>
 
-<input id="message" placeholder="Talk to BOA...">
+<input id="message"
+placeholder="Talk to BOA..."
+autocomplete="off">
+
+<div class="actions">
 <button onclick="send()">Send</button>
 <button onclick="listen()">🎤 Speak</button>
+</div>
+
+<button style="width:100%"
+onclick="openAI()">
+Open ChatGPT for intelligent answers
+</button>
+
 </main>
 
 <script>
-function send() {
- const input=document.getElementById("message");
- const chat=document.getElementById("chat");
- if(!input.value.trim()) return;
+const chat = document.getElementById("chat");
+const input = document.getElementById("message");
+const language = document.getElementById("language");
+const statusText = document.getElementById("status");
 
- chat.innerHTML += '<div class="message">You: '+
- escapeText(input.value)+'</div>';
-
- const reply="Hello! I'm BOA. Your assistant interface is working!";
- chat.innerHTML += '<div class="message">BOA: '+reply+'</div>';
-
- speak(reply);
- input.value="";
- chat.scrollTop=chat.scrollHeight;
+function addMessage(text, type) {
+ const div = document.createElement("div");
+ div.className = "message " + (type || "");
+ div.textContent = text;
+ chat.appendChild(div);
+ chat.scrollTop = chat.scrollHeight;
 }
 
-function escapeText(text) {
- const div=document.createElement("div");
- div.textContent=text;
- return div.innerHTML;
+function send() {
+ const text = input.value.trim();
+ if (!text) return;
+
+ addMessage("You: " + text, "user");
+ input.value = "";
+
+ let reply;
+
+ if (/^(hi|hello|hey)\b/i.test(text)) {
+   reply = "Hello! How can I help you?";
+ } else if (/^(hi|hello|hey)\b/i.test(text) &&
+ language.value === "kn-IN") {
+   reply = "ನಮಸ್ಕಾರ! ನಾನು ನಿಮಗೆ ಹೇಗೆ ಸಹಾಯ ಮಾಡಲಿ?";
+ } else if (language.value === "kn-IN") {
+   reply = "ನಿಮ್ಮ ಸಂದೇಶ ನನಗೆ ಸಿಕ್ಕಿದೆ. ChatGPT ತೆರೆಯಲು ಕೆಳಗಿನ ಬಟನ್ ಒತ್ತಿ.";
+ } else if (language.value === "ml-IN") {
+   reply = "നിങ്ങളുടെ സന്ദേശം ലഭിച്ചു. കൂടുതൽ സഹായത്തിന് താഴെയുള്ള ChatGPT ബട്ടൺ അമർത്തുക.";
+ } else {
+   reply = "I received your message. Open ChatGPT below for an intelligent answer.";
+ }
+
+ addMessage("BOA: " + reply);
+ speak(reply);
 }
 
 function speak(text) {
- const speech=new SpeechSynthesisUtterance(text);
- speech.lang=document.getElementById("language").value;
+ if (!("speechSynthesis" in window)) {
+   statusText.textContent = "Speech is not supported.";
+   return;
+ }
+
+ speechSynthesis.cancel();
+
+ const speech = new SpeechSynthesisUtterance(text);
+ speech.lang = language.value;
+ speech.rate = 0.9;
+
  speechSynthesis.speak(speech);
+ statusText.textContent = "Speaking...";
+ speech.onend = () => statusText.textContent = "Ready";
+ speech.onerror = () => statusText.textContent =
+ "Voice unavailable. Check phone speech settings.";
 }
 
 function listen() {
- const Recognition=window.SpeechRecognition ||
+ const Recognition =
+ window.SpeechRecognition ||
  window.webkitSpeechRecognition;
- if(!Recognition) {
- alert("Voice recognition is not supported in this browser.");
- return;
+
+ if (!Recognition) {
+   statusText.textContent =
+   "Voice recognition is unavailable in this browser.";
+   return;
  }
- const recognition=new Recognition();
- recognition.lang=document.getElementById("language").value;
- recognition.onresult=function(event) {
- document.getElementById("message").value=
- event.results[0][0].transcript;
+
+ const recognition = new Recognition();
+ recognition.lang = language.value;
+ recognition.interimResults = false;
+
+ statusText.textContent = "Listening...";
+
+ recognition.onresult = event => {
+   input.value = event.results[0][0].transcript;
+   statusText.textContent = "Got your voice!";
  };
+
+ recognition.onerror = () => {
+   statusText.textContent = "Microphone recognition failed.";
+ };
+
+ recognition.onend = () => {
+   if (statusText.textContent === "Listening...")
+     statusText.textContent = "Ready";
+ };
+
  recognition.start();
 }
+
+function openAI() {
+ window.open("https://chatgpt.com/", "_blank");
+}
+
+input.addEventListener("keydown", event => {
+ if (event.key === "Enter") send();
+});
 </script>
+
 </body>
 </html>
